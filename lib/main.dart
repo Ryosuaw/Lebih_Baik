@@ -116,6 +116,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         learnItem: store.learn.today(),
         onShuffleLearn: _shuffleLearn,
         onOpenLearnList: _openLearnList,
+        lazy: store.lazyOn(DateTime.now()),
+        onSetLazy: (v) async {
+          await store.setLazy(DateTime.now(), v);
+          setState(() {});
+        },
+        missedYesterday: yesterdayMissed(month),
       ),
       ProgressScreen(week: week, lastWeek: buildDays(store, _fresh, n: 14).take(7).toList()),
     ];

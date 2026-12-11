@@ -28,6 +28,20 @@ void main() {
     expect(streak(days), 3);
   });
 
+  test('jangan putus 2 kali: bolos 1 hari dimaafkan, 2 hari berturut-turut putus', () {
+    final ok = {'olahraga', 'belajar'};
+    // berhasil, bolos, berhasil, (hari ini belum) -> 2, satu bolos dimaafkan
+    var days = [_d(3, done: ok), _d(2, ig: 200), _d(1, done: ok), _d(0, ig: 200)];
+    expect(streak(days), 2);
+    // berhasil, bolos, bolos, hari ini berhasil -> putus, hanya hari ini
+    days = [_d(3, done: ok), _d(2, ig: 200), _d(1, ig: 200), _d(0, done: ok)];
+    expect(streak(days), 1);
+    // kemarin bolos: rantai masih ada, tapi hari ini wajib kembali
+    days = [_d(2, done: ok), _d(1, ig: 200), _d(0, ig: 200)];
+    expect(streak(days), 1);
+    expect(yesterdayMissed(days), isTrue);
+  });
+
   test('belajar hari ini: tetap sama, Ganti memberi tugas lain, daftar bisa ditambah', () async {
     SharedPreferences.setMockInitialValues({});
     final learn = Learn(await SharedPreferences.getInstance());

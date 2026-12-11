@@ -24,7 +24,13 @@ class TodayScreen extends StatelessWidget {
     required this.learnItem,
     required this.onShuffleLearn,
     required this.onOpenLearnList,
+    required this.lazy,
+    required this.onSetLazy,
+    required this.missedYesterday,
   });
+
+  final bool lazy, missedYesterday;
+  final void Function(bool) onSetLazy;
 
   final Day today, yesterday;
   final int streak;
@@ -40,8 +46,10 @@ class TodayScreen extends StatelessWidget {
     final cheer = score == 3
         ? 'Semua tercapai. Hari ini 0,1% lebih baik dari kemarin.'
         : score == 2
-            ? 'Satu lagi. Cukup yang kecil saja.'
-            : 'Mulai dari yang paling gampang dulu.';
+            ? (lazy ? 'Hari malas pun tetap berhasil. Itu yang penting.' : 'Satu lagi. Cukup yang kecil saja.')
+            : missedYesterday
+                ? 'Kemarin bolos, tidak apa-apa. Asal hari ini kembali, rantai tidak putus.'
+                : 'Mulai dari yang paling gampang dulu.';
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -91,14 +99,33 @@ class TodayScreen extends StatelessWidget {
         const SizedBox(height: 16),
         permission ? _InstagramCard(today, yesterday, onSetLimit) : const _PermissionCard(),
         const SizedBox(height: 16),
-        const Caps('Target kecil'),
+        Row(children: [
+          const Expanded(child: Caps('Target kecil')),
+          FilterChip(
+            avatar: Icon(Icons.bedtime_outlined, size: 16, color: lazy ? C.bg : C.soft),
+            label: const Text('Lagi malas'),
+            selected: lazy,
+            showCheckmark: false,
+            selectedColor: C.amber,
+            labelStyle: TextStyle(color: lazy ? C.bg : C.soft, fontWeight: FontWeight.w600),
+            side: BorderSide(color: lazy ? C.amber : C.border),
+            onSelected: onSetLazy,
+          ),
+        ]),
+        if (lazy)
+          const Padding(
+            padding: EdgeInsets.only(top: 6),
+            child: Text('Target diperkecil. Tetap dihitung, karena memulai itu bagian tersulit.',
+                style: TextStyle(fontSize: 12, color: C.amber)),
+          ),
         const SizedBox(height: 10),
         for (final t in tasks.where((t) => t.id != 'belajar')) ...[
-          _TaskTile(t, today.done.contains(t.id), () => onToggle(t.id)),
+          _TaskTile(t, today.done.contains(t.id), () => onToggle(t.id), lazy: lazy),
           const SizedBox(height: 10),
         ],
         _LearnCard(
           item: learnItem,
+          lazy: lazy,
           done: today.done.contains('belajar'),
           onDone: () => onToggle('belajar'),
           onShuffle: onShuffleLearn,
@@ -113,13 +140,14 @@ class TodayScreen extends StatelessWidget {
 class _LearnCard extends StatelessWidget {
   const _LearnCard({
     required this.item,
+    required this.lazy,
     required this.done,
     required this.onDone,
     required this.onShuffle,
     required this.onOpenList,
   });
   final LearnItem? item;
-  final bool done;
+  final bool done, lazy;
   final VoidCallback onDone, onShuffle, onOpenList;
 
   @override
@@ -135,9 +163,9 @@ class _LearnCard extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 12, 8, 14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Expanded(
-              child: Text('Belajar hari ini · 15 menit',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+            Expanded(
+              child: Text(lazy ? 'Belajar hari ini · 2 menit' : 'Belajar hari ini · 15 menit',
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
             ),
             if (it != null)
               Container(
@@ -167,6 +195,12 @@ class _LearnCard extends StatelessWidget {
               ),
             ),
           ),
+          if (lazy && !done)
+            const Padding(
+              padding: EdgeInsets.only(top: 6, right: 8),
+              child: Text('Mode malas: baca tugasnya, kerjakan 2 menit, boleh berhenti.',
+                  style: TextStyle(fontSize: 12, color: C.amber)),
+            ),
           const SizedBox(height: 12),
           Row(children: [
             if (!done && it != null)
@@ -315,9 +349,9 @@ class _InstagramCard extends StatelessWidget {
 }
 
 class _TaskTile extends StatelessWidget {
-  const _TaskTile(this.task, this.done, this.onTap);
+  const _TaskTile(this.task, this.done, this.onTap, {this.lazy = false});
   final Task task;
-  final bool done;
+  final bool done, lazy;
   final VoidCallback onTap;
 
   @override
@@ -347,9 +381,11 @@ class _TaskTile extends StatelessWidget {
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(task.label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                Text(lazy ? task.miniLabel : task.label,
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
-                Text(task.hint, style: const TextStyle(fontSize: 12, color: C.muted)),
+                Text(lazy ? task.miniHint : task.hint,
+                    style: const TextStyle(fontSize: 12, color: C.muted)),
               ]),
             ),
           ]),

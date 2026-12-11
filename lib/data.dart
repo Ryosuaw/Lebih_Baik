@@ -24,14 +24,19 @@ class Usage {
 
 /// Target harian yang dicentang manual.
 class Task {
-  const Task(this.id, this.label, this.hint);
+  const Task(this.id, this.label, this.hint, this.miniLabel, this.miniHint);
   final String id, label, hint;
+
+  /// Versi super kecil untuk hari "Lagi malas". Memulai itu bagian tersulit.
+  final String miniLabel, miniHint;
 }
 
 const tasks = [
   Task('olahraga', 'Olahraga 10 menit',
-      'Push-up, squat, plank. Pakai baju olahraga = sudah menang.'),
-  Task('belajar', 'Belajar 15 menit', 'Satu langkah kecil dari daftar "Lagi semangat".'),
+      'Push-up, squat, plank. Pakai baju olahraga = sudah menang.',
+      '1 push-up saja', 'Satu kali. Kalau mau lanjut, bonus.'),
+  Task('belajar', 'Belajar 15 menit', 'Satu langkah kecil dari daftar "Lagi semangat".',
+      'Belajar 2 menit', 'Baca tugasnya, kerjakan 2 menit. Boleh berhenti setelah itu.'),
 ];
 
 String dayKey(DateTime d) =>
@@ -50,6 +55,10 @@ class Store {
   // Batas Instagram per hari (menit).
   int get limit => _p.getInt('limit') ?? 90;
   Future<void> setLimit(int m) => _p.setInt('limit', m);
+
+  // Mode "Lagi malas" per tanggal: target berubah jadi versi mini, tetap dihitung.
+  bool lazyOn(DateTime d) => _p.getBool('lazy_${dayKey(d)}') ?? false;
+  Future<void> setLazy(DateTime d, bool v) => _p.setBool('lazy_${dayKey(d)}', v);
 
   // Centang target per tanggal.
   Set<String> doneOn(DateTime d) => (_p.getStringList('done_${dayKey(d)}') ?? []).toSet();
@@ -95,18 +104,26 @@ List<Day> buildDays(Store s, List<int> fresh, {int n = 7}) {
 
 int? _maxOrNull(int? a, int? b) => a == null ? b : (b == null ? a : (a > b ? a : b));
 
-/// Hari beruntun yang "berhasil". Hari ini belum selesai, jadi tidak memutus rantai.
+/// Hari beruntun yang "berhasil", dengan aturan "jangan putus 2 kali":
+/// bolos 1 hari dimaafkan (tidak menambah, tidak memutus); bolos 2 hari berturut-turut = putus.
+/// Hari ini belum selesai, jadi tidak memutus rantai.
 int streak(List<Day> days) {
   var n = 0;
+  var prevMissed = false;
   for (var i = days.length - 1; i >= 0; i--) {
     final isToday = i == days.length - 1;
     if (days[i].success) {
       n++;
+      prevMissed = false;
     } else if (!isToday) {
-      break;
+      if (prevMissed) break;
+      prevMissed = true;
     }
   }
   return n;
 }
+
+/// Kemarin bolos? Berarti hari ini wajib kembali supaya rantai tidak putus.
+bool yesterdayMissed(List<Day> days) => days.length >= 2 && !days[days.length - 2].success;
 
 String fmtMin(int m) => m < 60 ? '$m m' : '${m ~/ 60} j ${(m % 60).toString().padLeft(2, '0')} m';
