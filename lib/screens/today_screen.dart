@@ -275,7 +275,7 @@ class _InstagramCard extends StatelessWidget {
           const Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Instagram hari ini', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-              Text('Dibaca otomatis Â· ketuk untuk ubah batas',
+              Text('Dibaca otomatis · ketuk untuk ubah batas',
                   style: TextStyle(fontSize: 12, color: C.muted)),
             ]),
           ),

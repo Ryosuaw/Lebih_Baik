@@ -24,7 +24,7 @@ class ProgressScreen extends StatelessWidget {
     Color deltaColor = C.green;
     if (avg != null && prev != null) {
       final d = avg - prev;
-      delta = d <= 0 ? 'âˆ’${fmtMin(-d)} dari minggu lalu' : '+${fmtMin(d)} dari minggu lalu';
+      delta = d <= 0 ? '−${fmtMin(-d)} dari minggu lalu' : '+${fmtMin(d)} dari minggu lalu';
       deltaColor = d <= 0 ? C.green : C.amber;
     }
 
@@ -32,7 +32,7 @@ class ProgressScreen extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       children: [
-        Text('${first.day}/${first.month} â€“ ${last.day}/${last.month}',
+        Text('${first.day}/${first.month} – ${last.day}/${last.month}',
             style: const TextStyle(fontSize: 13, color: C.muted)),
         const SizedBox(height: 4),
         const Text('Progres',
@@ -40,7 +40,7 @@ class ProgressScreen extends StatelessWidget {
         const SizedBox(height: 16),
         Row(children: [
           Expanded(
-            child: _Stat('Rata-rata Instagram', avg == null ? 'â€“' : fmtMin(avg),
+            child: _Stat('Rata-rata Instagram', avg == null ? '–' : fmtMin(avg),
                 delta ?? 'Belum ada pembanding', delta == null ? C.soft : deltaColor),
           ),
           const SizedBox(width: 10),
@@ -110,7 +110,7 @@ class _IgChart extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 5),
                   child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                    Text(d.igMinutes == null ? 'â€“' : '${d.igMinutes}m',
+                    Text(d.igMinutes == null ? '–' : '${d.igMinutes}m',
                         style: const TextStyle(fontSize: 11, color: C.soft)),
                     const SizedBox(height: 4),
                     Container(
