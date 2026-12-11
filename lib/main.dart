@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'data.dart';
+import 'screens/learn_list_screen.dart';
 import 'screens/progress_screen.dart';
 import 'screens/today_screen.dart';
 import 'theme.dart';
@@ -70,7 +71,24 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   }
 
   Future<void> _toggle(String id) async {
-    await _store!.toggle(DateTime.now(), id);
+    final store = _store!;
+    final now = DateTime.now();
+    final wasDone = store.doneOn(now).contains(id);
+    await store.toggle(now, id);
+    // Belajar: catat tugas mana yang dikerjakan, supaya tidak cepat terulang.
+    final item = store.learn.today();
+    if (id == 'belajar' && item != null) await store.learn.markDone(item.id, !wasDone);
+    setState(() {});
+  }
+
+  Future<void> _shuffleLearn() async {
+    await _store!.learn.shuffle();
+    setState(() {});
+  }
+
+  Future<void> _openLearnList() async {
+    await Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => LearnListScreen(learn: _store!.learn)));
     setState(() {});
   }
 
@@ -95,6 +113,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         permission: _permission,
         onToggle: _toggle,
         onSetLimit: _setLimit,
+        learnItem: store.learn.today(),
+        onShuffleLearn: _shuffleLearn,
+        onOpenLearnList: _openLearnList,
       ),
       ProgressScreen(week: week, lastWeek: buildDays(store, _fresh, n: 14).take(7).toList()),
     ];

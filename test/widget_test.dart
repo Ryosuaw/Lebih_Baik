@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lebih_baik/data.dart';
+import 'package:lebih_baik/learn.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Day _d(int ago, {int? ig, Set<String> done = const {}}) {
   final n = DateTime.now();
@@ -24,6 +26,20 @@ void main() {
     expect(streak(days), 2);
     days[3] = _d(0, ig: 10, done: {'belajar'});
     expect(streak(days), 3);
+  });
+
+  test('belajar hari ini: tetap sama, Ganti memberi tugas lain, daftar bisa ditambah', () async {
+    SharedPreferences.setMockInitialValues({});
+    final learn = Learn(await SharedPreferences.getInstance());
+    final first = learn.today()!;
+    expect(learn.today()!.id, first.id); // dibuka ulang = tugas sama
+    await learn.shuffle();
+    expect(learn.today()!.id, isNot(first.id));
+    final n = learn.items.length;
+    await learn.add('Coba bot Telegram', Source.semangat);
+    expect(learn.items.length, n + 1);
+    await learn.remove(learn.items.last.id);
+    expect(learn.items.length, n);
   });
 
   test('format menit', () {

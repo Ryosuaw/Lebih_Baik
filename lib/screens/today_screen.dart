@@ -1,6 +1,7 @@
 ﻿import 'package:flutter/material.dart';
 
 import '../data.dart';
+import '../learn.dart';
 import '../theme.dart';
 
 const _hari = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
@@ -20,6 +21,9 @@ class TodayScreen extends StatelessWidget {
     required this.permission,
     required this.onToggle,
     required this.onSetLimit,
+    required this.learnItem,
+    required this.onShuffleLearn,
+    required this.onOpenLearnList,
   });
 
   final Day today, yesterday;
@@ -27,6 +31,8 @@ class TodayScreen extends StatelessWidget {
   final bool permission;
   final void Function(String id) onToggle;
   final void Function(int minutes) onSetLimit;
+  final LearnItem? learnItem;
+  final VoidCallback onShuffleLearn, onOpenLearnList;
 
   @override
   Widget build(BuildContext context) {
@@ -87,11 +93,110 @@ class TodayScreen extends StatelessWidget {
         const SizedBox(height: 16),
         const Caps('Target kecil'),
         const SizedBox(height: 10),
-        for (final t in tasks) ...[
+        for (final t in tasks.where((t) => t.id != 'belajar')) ...[
           _TaskTile(t, today.done.contains(t.id), () => onToggle(t.id)),
           const SizedBox(height: 10),
         ],
+        _LearnCard(
+          item: learnItem,
+          done: today.done.contains('belajar'),
+          onDone: () => onToggle('belajar'),
+          onShuffle: onShuffleLearn,
+          onOpenList: onOpenLearnList,
+        ),
       ],
+    );
+  }
+}
+
+/// "Belajar hari ini": satu tugas konkret, bisa diganti.
+class _LearnCard extends StatelessWidget {
+  const _LearnCard({
+    required this.item,
+    required this.done,
+    required this.onDone,
+    required this.onShuffle,
+    required this.onOpenList,
+  });
+  final LearnItem? item;
+  final bool done;
+  final VoidCallback onDone, onShuffle, onOpenList;
+
+  @override
+  Widget build(BuildContext context) {
+    final it = item;
+    return Material(
+      color: C.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: done ? C.greenDark : C.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Expanded(
+              child: Text('Belajar hari ini · 15 menit',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+            ),
+            if (it != null)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  border: Border.all(color: C.border),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(sourceLabel[it.source]!,
+                    style: const TextStyle(fontSize: 11, color: C.soft)),
+              ),
+            IconButton(
+              tooltip: 'Daftar tugas belajar',
+              onPressed: onOpenList,
+              icon: const Icon(Icons.list_alt, color: C.muted, size: 22),
+            ),
+          ]),
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Text(
+              it?.text ?? 'Daftar tugas kosong. Ketuk ikon daftar untuk menambah.',
+              style: TextStyle(
+                fontSize: 14, height: 1.4,
+                color: done ? C.muted : C.text,
+                decoration: done ? TextDecoration.lineThrough : null,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(children: [
+            if (!done && it != null)
+              OutlinedButton.icon(
+                onPressed: onShuffle,
+                icon: const Icon(Icons.refresh, size: 18),
+                label: const Text('Ganti'),
+                style: OutlinedButton.styleFrom(
+                    foregroundColor: C.soft, side: const BorderSide(color: C.border)),
+              ),
+            const Spacer(),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: done
+                  ? TextButton.icon(
+                      onPressed: onDone,
+                      icon: const Icon(Icons.check_circle, color: C.green, size: 18),
+                      label: const Text('Selesai (ketuk untuk batal)',
+                          style: TextStyle(color: C.green)),
+                    )
+                  : FilledButton.icon(
+                      onPressed: it == null ? null : onDone,
+                      icon: const Icon(Icons.check, size: 18),
+                      label: const Text('Selesai'),
+                      style: FilledButton.styleFrom(foregroundColor: C.bg),
+                    ),
+            ),
+          ]),
+        ]),
+      ),
     );
   }
 }

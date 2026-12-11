@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'learn.dart';
+
 const instagramPackage = 'com.instagram.android';
 
 /// Membaca waktu pemakaian dari Android (lihat MainActivity.kt).
@@ -41,6 +43,9 @@ class Store {
   final SharedPreferences _p;
 
   static Future<Store> open() async => Store(await SharedPreferences.getInstance());
+
+  /// Daftar & pilihan tugas "Belajar hari ini".
+  late final learn = Learn(_p);
 
   // Batas Instagram per hari (menit).
   int get limit => _p.getInt('limit') ?? 90;
